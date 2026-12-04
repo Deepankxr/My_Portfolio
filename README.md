@@ -25,7 +25,7 @@ node --check js/noir.js
 node scripts/test-contact.cjs
 ```
 
-The build produces 26 indexable routes, a noindexed `404.html`, social cards,
+The build produces 27 indexable routes, a noindexed `404.html`, social cards,
 XML sitemaps, `robots.txt`, an RSS feed and `seo-build.json`. It uses no network.
 Generated HTML is committed so the portfolio can still be served directly.
 
@@ -134,3 +134,9 @@ MIME mapping; for GitHub Pages, keep the root `404.html` and check response head
 Manual ownership, sitemap submission and indexing steps are in
 [SEO-MANUAL-STEPS.md](SEO-MANUAL-STEPS.md). Build/audit evidence and the full file
 inventory are in [SEO-IMPLEMENTATION.md](SEO-IMPLEMENTATION.md) and `seo-reports/`.
+
+### Workflow library
+
+Open `/workflows/` to browse the career workflows. The page uses one interactive n8n editor. Downloads also work when the external preview service is unavailable. The catalog lives in `content/workflows.json`; each slug has a corresponding export under `workflows/files/`.
+
+With the preview running on port 8774 and Playwright available, run `node scripts/test-workflows.cjs` to check the rendered nodes, downloads and topic switching. Set `WORKFLOW_PREVIEW_URL` to use another local preview or `PLAYWRIGHT_CHANNEL=chrome` to use an installed Chrome browser.

@@ -7,6 +7,7 @@ import json
 import re
 from hashlib import sha256
 from seo import SEO, prepare_images
+from workflow_library import workflow_library
 
 SEO_BUILD = SEO()
 
@@ -32,15 +33,18 @@ def asset_url(path,p=''):
 def header(p='',active='',home=False):
     return f'''<a class="skip" href="#main">Skip to content</a>
 <header class="header {'on-photo' if home else ''}" id="nav"><a class="wordmark" href="{p}index.html" aria-label="Deepankar Bhadrasen, home">Deepankar <span>Bhadrasen</span></a>
-<nav aria-label="Main navigation"><a href="{p}index.html#work" {'aria-current="page"' if active=='work' else ''}>Work</a><a href="{p}about/" {'aria-current="page"' if active=='about' else ''}>About</a><a href="{p}thoughts.html" {'aria-current="page"' if active=='thoughts' else ''}>Thoughts</a><a href="{('#contact' if active=='about' or home else p+'index.html#contact')}" class="nav-contact">Work with Me <span aria-hidden="true">↗</span></a></nav>
+<nav aria-label="Main navigation"><a href="{p}index.html#work" {'aria-current="page"' if active=='work' else ''}>Work</a><a href="{p}workflows/" {'aria-current="page"' if active=='workflows' else ''}>Workflows</a><a href="{p}about/" {'aria-current="page"' if active=='about' else ''}>About</a><a href="{p}thoughts.html" {'aria-current="page"' if active=='thoughts' else ''}>Thoughts</a><a href="{('#contact' if active=='about' or home else p+'index.html#contact')}" class="nav-contact">Work with Me <span aria-hidden="true">↗</span></a></nav>
 <button class="menu-toggle" aria-controls="menu" aria-expanded="false" aria-haspopup="dialog">Menu <span aria-hidden="true">＋</span></button></header>'''
 
 def footer(p=''):
     return f'''<footer class="footer wrap" id="footer"><a class="footer-name" href="{p}index.html">Deepankar Bhadrasen</a><div><a href="https://www.linkedin.com/in/deepankarbhadrasen/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="mailto:sales@deepankar.xyz">Email ↗</a><a href="{p}privacy.html">Privacy</a><button data-theme-toggle>Light theme</button><button data-motion-toggle aria-pressed="false">Pause motion</button><a href="#main" class="back-top" aria-label="Back to top">↑</a></div><span class="copyright">© <span data-year>2026</span></span></footer>
-<dialog class="mobile-menu" id="menu" aria-label="Navigation"><button class="close-dialog" data-close-menu>Close ×</button><p class="menu-caption">Deepankar Bhadrasen</p><nav aria-label="Mobile navigation"><a href="{p}index.html#work">Work</a><a href="{p}about/">About</a><a href="{p}thoughts.html">Thoughts</a><a href="{p}index.html#contact">Work with Me ↗</a></nav><a class="menu-email" href="mailto:sales@deepankar.xyz">sales@deepankar.xyz</a></dialog><div class="hover-label" aria-hidden="true"></div><div class="list-preview" aria-hidden="true"><div class="list-preview-frame"><div class="list-preview-panels"></div><span class="list-preview-action">Explore ↗</span></div><p class="list-preview-caption"></p></div>'''
+<dialog class="mobile-menu" id="menu" aria-label="Navigation"><button class="close-dialog" data-close-menu>Close ×</button><p class="menu-caption">Deepankar Bhadrasen</p><nav aria-label="Mobile navigation"><a href="{p}index.html#work">Work</a><a href="{p}workflows/">Workflows</a><a href="{p}about/">About</a><a href="{p}thoughts.html">Thoughts</a><a href="{p}index.html#contact">Work with Me ↗</a></nav><a class="menu-email" href="mailto:sales@deepankar.xyz">sales@deepankar.xyz</a></dialog><div class="hover-label" aria-hidden="true"></div><div class="list-preview" aria-hidden="true"><div class="list-preview-frame"><div class="list-preview-panels"></div><span class="list-preview-action">Explore ↗</span></div><p class="list-preview-caption"></p></div>'''
 
 def page(path,title,description,body,p='',active='',kind='',home=False,old_head=None):
     title, head = SEO_BUILD.head(path,title,kind,old_head)
+    if active == "workflows":
+        head += '<link rel="preconnect" href="https://n8n-preview-service.internal.n8n.cloud"><link rel="modulepreload" crossorigin href="https://cdn.jsdelivr.net/npm/@n8n_io/n8n-demo-component@1.0.20/n8n-demo.bundled.js">'
+        head += f'<link rel="stylesheet" href="{asset_url("css/workflows.css",p)}"><script type="module" src="{asset_url("js/workflows.js",p)}"></script>'
     body = prepare_images(body,path)
     result=f'''<!doctype html>
 <html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171717"><title>{e(title)}</title>{head}
@@ -168,5 +172,6 @@ page('privacy.html','Privacy Policy | Deepankar Bhadrasen','How Deepankar Bhadra
 # A real static 404, excluded from sitemaps and explicitly noindexed.
 not_found='<section class="page-intro wrap"><p class="page-kicker">404 · Page not found</p><h1>A missing page.<br>A way <span class="accent">back.</span></h1><p class="page-lede">This link may have moved. The work, the writing and the story are still here.</p><a class="text-link" href="/">Back to home <span aria-hidden="true">↗</span></a></section><section class="wrap section"><h2>Keep exploring<span class="accent">.</span></h2><p class="section-copy"><a href="/work/">Explore selected work</a> · <a href="/about/">Meet Deepankar</a> · <a href="/thoughts.html">Read the essays</a></p></section>'
 page('404.html','Page Not Found | Deepankar Bhadrasen','',not_found,p='/',kind='not-found-page')
+page('workflows/index.html', 'Career workflows', '', workflow_library(ROOT), '../', 'workflows', 'workflows-page')
 SEO_BUILD.finish()
 print(f'Built {len(SEO_BUILD.pages)} pages. Retained all {len(POSTS)} essays and original routes.')
