@@ -55,8 +55,8 @@ node --check js/noir.js
 
 Presentation lives in `css/noir.css`, interaction in `js/noir.js`, and the
 initial theme choice in `js/noir-theme.js`. Archivo is self-hosted with its
-OFL license in `assets/fonts/`. Animation libraries retain the original
-version-pinned jsDelivr sources and integrity hashes.
+OFL license in `assets/fonts/`. The site serves GSAP and ScrollTrigger from
+`js/vendor/gsap-3.12.5/` with their original integrity hashes.
 
 ## Contact behavior
 

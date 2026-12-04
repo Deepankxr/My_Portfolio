@@ -45,7 +45,7 @@ def page(path,title,description,body,p='',active='',kind='',home=False,old_head=
     result=f'''<!doctype html>
 <html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171717"><title>{e(title)}</title>{head}
 <link rel="icon" type="image/svg+xml" href="{p}favicon.svg"><link rel="preload" href="{p}assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin><script src="{p}js/noir-theme.js"></script><link rel="stylesheet" href="{asset_url('css/noir.css',p)}">
-<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script><script defer src="{p}js/config.js"></script><script defer src="{asset_url('js/noir.js',p)}"></script></head>
+<script defer src="{p}js/vendor/gsap-3.12.5/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt"></script><script defer src="{p}js/vendor/gsap-3.12.5/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d"></script><script defer src="{p}js/config.js"></script><script defer src="{asset_url('js/noir.js',p)}"></script></head>
 <body class="{kind}">{header(p,active,home)}<main id="main">{body}</main>{footer(p)}</body></html>'''
     write(path,result)
 

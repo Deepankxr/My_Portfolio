@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../js/noir.js'),'utf8');
-function setup({ok=true,fail=false,endpoint=true,valid=true,page='landing_page',motion=false}={}){
+function setup({ok=true,fail=false,endpoint=true,valid=true,page='landing_page',motion=false,legacyBrowser=false}={}){
  const handlers={},requests=[];
  const blankClass={add(){},remove(){},toggle(){}};
  const fields=Object.fromEntries(Object.entries({name:'Local QA',email:'qa@example.test',role:'',company:'',message:'Local-only test',budget:'5000'}).map(([name,value])=>[name,{name,value,min:'5000',max:'50000',attributes:{},setAttribute(key,value){this.attributes[key]=value;},dataset:{},addEventListener(type,fn){handlers[name+':'+type]=fn;},reportValidity(){return valid;},focus(){}}]));
@@ -13,6 +13,12 @@ function setup({ok=true,fail=false,endpoint=true,valid=true,page='landing_page',
  const form={dataset:{source:page},querySelector(sel){if(sel==='[data-budget-track]')return track;if(sel==='[data-budget-fill]')return fill;if(sel==='[data-budget-thumb]')return thumb;if(sel==='[data-budget-value]')return output;if(sel==='.form-status')return status;if(sel==='[type=submit]')return submit;const match=sel.match(/^\[name=(\w+)\]$/);return match?fields[match[1]]:null;},querySelectorAll(sel){if(sel==='[data-budget]')return chips;if(sel==='[name=name],[name=message]')return[fields.name,fields.message];return[];},addEventListener(type,fn){handlers['form:'+type]=fn;},reportValidity(){return valid;},reset(){for(const [name,input]of Object.entries(fields))input.value=name==='budget'?'5000':'';}};
  const doc={documentElement:{dataset:{theme:'dark'}},querySelector(){return null;},querySelectorAll(sel){return sel==='.contact-form'?[form]:[];},addEventListener(){},body:{classList:blankClass}};
  const context={document:doc,window:{addEventListener(){},...(motion?{gsap:{}}:{})},gsap:{killTweensOf(){},to(){},set(){}},IntersectionObserver:class{observe(){}},matchMedia:()=>({matches:!motion,addEventListener(){}}),localStorage:{getItem(){return null;}},AbortSignal,setTimeout(){},clearInterval(){},setInterval(){},fetch:async(url,options)=>{requests.push({url,body:JSON.parse(options.body)});if(fail)throw Error('offline');return{ok};},Date,console};
+ if(legacyBrowser){
+   const hero={},word={textContent:'AI systems'};
+   doc.querySelector=selector=>({'.hero':hero,'.rotate-word':word})[selector]??null;
+   context.matchMedia=()=>({matches:false,addListener(){}});
+   delete context.IntersectionObserver;
+ }
  if(endpoint)context.WEBHOOK_URL='https://example.test/local-only';
  vm.runInNewContext(source,context);
  return{handlers,requests,fields,status,submit,output,track,fill,thumb,send:()=>handlers['form:submit']({preventDefault(){}})};
@@ -22,6 +28,23 @@ function setup({ok=true,fail=false,endpoint=true,valid=true,page='landing_page',
  t=setup({page:'about_page'});t.handlers['chip:30000']();await t.send();assert.equal(t.requests[0].body.budget_value,30000);assert.equal(t.requests[0].body.budget,'$30,000');assert.equal(t.requests[0].body.source,'about_page');assert.equal(t.output.textContent,'Not selected');
  t=setup();t.handlers['chip:50000']();assert.equal(t.output.textContent,'$50,000+');assert.equal(t.fields.budget.attributes['aria-valuetext'],'$50,000+');t.fields.budget.value='49000';t.handlers['budget:input']();assert.equal(t.output.textContent,'$49,000');assert.equal(t.fields.budget.attributes['aria-valuetext'],'$49,000');
  t=setup();t.handlers['chip:50000']();await t.send();assert.equal(t.requests[0].body.budget,'$50,000+');assert.equal(t.fields.budget.dataset.touched,undefined);assert.equal(t.fields.budget.attributes['aria-valuetext'],'Not selected');
+ for(const selectMinimum of [
+   t=>t.handlers['budget:pointerup']({button:0}),
+   t=>t.handlers['budget:keyup']({key:'Home'}),
+ ]){
+   t=setup();selectMinimum(t);
+   assert.equal(t.output.textContent,'$5,000');
+   assert.equal(t.fields.budget.attributes['aria-valuetext'],'$5,000');
+   await t.send();assert.equal(t.requests[0].body.budget_value,5000);
+ }
+ t=setup();t.handlers['budget:keyup']({key:'Tab'});await t.send();
+ assert.equal(t.requests[0].body.budget_value,null);
+ // A browser without optional motion APIs must still wire the budget and form.
+ t=setup({legacyBrowser:true});
+ t.handlers['chip:30000']();
+ assert.equal(t.output.textContent,'$30,000');
+ await t.send();
+ assert.equal(t.requests[0].body.budget_value,30000);
  // Submit while the visible counter is still animating: serialize the chosen
  // input value, never the intermediate number used to paint the animation.
  t=setup({motion:true});t.handlers['chip:50000']();assert.equal(t.output.textContent,'Not selected');await t.send();assert.equal(t.requests[0].body.budget_value,50000);assert.equal(t.requests[0].body.budget,'$50,000+');
