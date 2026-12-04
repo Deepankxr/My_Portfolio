@@ -18,10 +18,6 @@
   $('[data-close-menu]')?.addEventListener('click',()=>menu.close());
   menu?.addEventListener('close',()=>{lockMenu();toggle?.focus({preventScroll:true});});
   menu?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu.close()));
-  // Header changes surface when the photograph leaves the top of the viewport.
-  const nav=$('.header'),hero=$('.hero');
-  if(hero&&typeof IntersectionObserver==='function')new IntersectionObserver(entries=>nav.classList.toggle('is-solid',!entries[0].isIntersecting),{rootMargin:'-80px 0px 0px 0px',threshold:0}).observe(hero);
-  else nav?.classList.add('is-solid');
 
   const theme=$('[data-theme-toggle]');
   function themeLabel(){if(theme)theme.textContent=html.dataset.theme==='light'?'Dark theme':'Light theme';}
@@ -41,6 +37,7 @@
     });
   }
 
+  const hero=$('.hero');
   const word=$('.rotate-word'),words=['AI systems','AI agents','automations','products'];let wordIndex=0;
   function onMediaChange(query,listener){
     if(query.addEventListener)query.addEventListener('change',listener);

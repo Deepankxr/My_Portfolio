@@ -32,7 +32,7 @@ def asset_url(path,p=''):
 
 def header(p='',active='',home=False):
     return f'''<a class="skip" href="#main">Skip to content</a>
-<header class="header {'on-photo' if home else ''}" id="nav"><a class="wordmark" href="{p}index.html" aria-label="Deepankar Bhadrasen, home">Deepankar <span>Bhadrasen</span></a>
+<header class="header" id="nav"><a class="wordmark" href="{p}index.html" aria-label="Deepankar Bhadrasen, home">Deepankar <span>Bhadrasen</span></a>
 <nav aria-label="Main navigation"><a href="{p}index.html#work" {'aria-current="page"' if active=='work' else ''}>Work</a><a href="{p}workflows/" {'aria-current="page"' if active=='workflows' else ''}>Workflows</a><a href="{p}about/" {'aria-current="page"' if active=='about' else ''}>About</a><a href="{p}thoughts.html" {'aria-current="page"' if active=='thoughts' else ''}>Thoughts</a><a href="{('#contact' if active=='about' or home else p+'index.html#contact')}" class="nav-contact">Work with Me <span aria-hidden="true">↗</span></a></nav>
 <button class="menu-toggle" aria-controls="menu" aria-expanded="false" aria-haspopup="dialog">Menu <span aria-hidden="true">＋</span></button></header>'''
 
