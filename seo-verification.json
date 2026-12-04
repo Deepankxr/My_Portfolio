@@ -1,19 +1,19 @@
 {
-  "pages_checked": 26,
+  "pages_checked": 27,
   "img_elements_checked": 242,
-  "unique_sitemap_images": 39,
+  "unique_sitemap_images": 40,
   "xml_files": {
     "sitemap.xml": {
       "pages": 0,
       "images": 0
     },
     "page-sitemap.xml": {
-      "pages": 26,
-      "images": 61
+      "pages": 27,
+      "images": 62
     },
     "image-sitemap.xml": {
-      "pages": 26,
-      "images": 61
+      "pages": 27,
+      "images": 62
     }
   },
   "project_feed_items": 4,
@@ -278,6 +278,12 @@
       "redirected": false
     },
     {
+      "path": "/assets/og/workflows-social-card.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "redirected": false
+    },
+    {
       "path": "/blog/ai-chatbots-context-problem.html",
       "status": 200,
       "content_type": "text/html",
@@ -445,6 +451,12 @@
     },
     {
       "path": "/work/invoice-parsing-system.html",
+      "status": 200,
+      "content_type": "text/html",
+      "redirected": false
+    },
+    {
+      "path": "/workflows/",
       "status": 200,
       "content_type": "text/html",
       "redirected": false

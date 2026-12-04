@@ -1,0 +1,242 @@
+[
+  {
+    "id": 17257,
+    "stage": "Find roles",
+    "title": "Daily job match digest",
+    "summary": "Get a morning email with openings ranked against your experience.",
+    "steps": [
+      "Collect listings",
+      "Score matches",
+      "Email the shortlist"
+    ],
+    "slug": "daily-job-match-digest"
+  },
+  {
+    "id": 4775,
+    "stage": "Find roles",
+    "title": "LinkedIn jobs to Sheets",
+    "summary": "Turn a LinkedIn search into a spreadsheet you can filter and revisit.",
+    "steps": [
+      "Submit a search",
+      "Collect job listings",
+      "Update the sheet"
+    ],
+    "slug": "linkedin-jobs-to-sheets"
+  },
+  {
+    "id": 9240,
+    "stage": "Find roles",
+    "title": "Daily LinkedIn alerts",
+    "summary": "See new openings in a daily email and keep a copy in Google Sheets.",
+    "steps": [
+      "Scrape listings",
+      "Save results",
+      "Email the digest"
+    ],
+    "slug": "daily-linkedin-alerts"
+  },
+  {
+    "id": 15942,
+    "stage": "Prepare applications",
+    "title": "Check your résumé for ATS fit",
+    "summary": "Upload a PDF to get a structured report on how an applicant tracking system may read it.",
+    "steps": [
+      "Extract PDF text",
+      "Analyze the résumé",
+      "Return a report"
+    ],
+    "slug": "check-your-resume-for-ats-fit"
+  },
+  {
+    "id": 3318,
+    "stage": "Prepare applications",
+    "title": "Get a second read on a résumé",
+    "summary": "Compare a résumé with a target profile and save the assessment to a spreadsheet.",
+    "steps": [
+      "Upload a résumé",
+      "Assess qualifications",
+      "Record the review"
+    ],
+    "slug": "get-a-second-read-on-a-resume"
+  },
+  {
+    "id": 8539,
+    "stage": "Find roles",
+    "title": "Find jobs that fit your commute",
+    "summary": "Filter openings by seniority, language and travel time before reading the strongest matches.",
+    "steps": [
+      "Filter openings",
+      "Estimate travel time",
+      "Notify on strong matches"
+    ],
+    "slug": "find-jobs-that-fit-your-commute"
+  },
+  {
+    "id": 10635,
+    "stage": "Prepare applications",
+    "title": "Tailor a résumé from Telegram",
+    "summary": "Send a LinkedIn job link to a bot and receive a tailored résumé PDF. This template uses a third-party résumé renderer.",
+    "steps": [
+      "Receive the job link",
+      "Tailor résumé data",
+      "Return a PDF"
+    ],
+    "slug": "tailor-a-resume-from-telegram"
+  },
+  {
+    "id": 17300,
+    "stage": "Prepare applications",
+    "title": "Turn a Markdown résumé into a PDF",
+    "summary": "Adapt an existing Markdown résumé to one job description and email the finished PDF.",
+    "steps": [
+      "Read the job brief",
+      "Tailor the résumé",
+      "Email the PDF"
+    ],
+    "slug": "turn-a-markdown-resume-into-a-pdf"
+  },
+  {
+    "id": 16375,
+    "stage": "Prepare applications",
+    "title": "Build a targeted application pack",
+    "summary": "Shortlist relevant LinkedIn roles and generate both a résumé and a cover letter for each match.",
+    "steps": [
+      "Rank opportunities",
+      "Draft application materials",
+      "Render both PDFs"
+    ],
+    "slug": "build-a-targeted-application-pack"
+  },
+  {
+    "id": 5738,
+    "stage": "Outreach & interviews",
+    "title": "Find the right person to contact",
+    "summary": "Find decision-makers for relevant openings and prepare personalized outreach with Gemini and Gmail.",
+    "steps": [
+      "Find matching jobs",
+      "Identify contacts",
+      "Prepare outreach"
+    ],
+    "slug": "find-the-right-person-to-contact"
+  },
+  {
+    "id": 19806,
+    "stage": "Outreach & interviews",
+    "title": "Build a technical study guide",
+    "summary": "Turn a technical interview question into a study guide you can revisit in your inbox or a spreadsheet.",
+    "steps": [
+      "Submit a question",
+      "Generate a study guide",
+      "Save and email it"
+    ],
+    "slug": "build-a-technical-study-guide"
+  },
+  {
+    "id": 6767,
+    "stage": "Outreach & interviews",
+    "title": "Practice for a specific interview round",
+    "summary": "Generate interview questions grounded in a CV, the job description and the type of interview.",
+    "steps": [
+      "Read the CV and role",
+      "Generate questions",
+      "Send the prep report"
+    ],
+    "slug": "practice-for-a-specific-interview-round"
+  },
+  {
+    "id": 13104,
+    "stage": "Track applications",
+    "title": "Keep an application notebook",
+    "summary": "Save applications in Notion with interview prep and reminders to follow up.",
+    "steps": [
+      "Capture an application",
+      "Save notes in Notion",
+      "Check follow-ups"
+    ],
+    "slug": "keep-an-application-notebook"
+  },
+  {
+    "id": 15463,
+    "stage": "Track applications",
+    "title": "Approve daily application updates",
+    "summary": "Review the job updates found in your Gmail before they update your Google Sheets tracker.",
+    "steps": [
+      "Read job emails",
+      "Request approval",
+      "Update the tracker"
+    ],
+    "slug": "approve-daily-application-updates"
+  },
+  {
+    "id": 15389,
+    "stage": "Track applications",
+    "title": "Sync application statuses from Gmail",
+    "summary": "Turn incoming application emails into status updates in a Google Sheet.",
+    "steps": [
+      "Watch the inbox",
+      "Extract the status",
+      "Append a sheet row"
+    ],
+    "slug": "sync-application-statuses-from-gmail"
+  },
+  {
+    "id": 20934,
+    "stage": "Outreach & interviews",
+    "title": "Research a company before an interview",
+    "summary": "Combine company information and recent news into a printable research dossier.",
+    "steps": [
+      "Gather company sources",
+      "Summarize with Gemini",
+      "Build the dossier"
+    ],
+    "slug": "research-a-company-before-an-interview"
+  },
+  {
+    "id": 22457,
+    "stage": "Build skills",
+    "title": "Plan what to learn for a role",
+    "summary": "Compare skills mentioned in current job postings and match the gaps to learning resources.",
+    "steps": [
+      "Read job postings",
+      "Identify skill gaps",
+      "Match courses"
+    ],
+    "slug": "plan-what-to-learn-for-a-role"
+  },
+  {
+    "id": 5306,
+    "stage": "Build skills",
+    "title": "Review a GitHub portfolio alongside a CV",
+    "summary": "Combine résumé details and GitHub repository activity into one profile for review.",
+    "steps": [
+      "Parse the résumé",
+      "Analyze repositories",
+      "Record the profile"
+    ],
+    "slug": "review-a-github-portfolio-alongside-a-cv"
+  },
+  {
+    "id": 16038,
+    "stage": "Freelance",
+    "title": "Get Upwork alerts on your phone",
+    "summary": "Monitor freelance openings for your keywords and receive matching jobs through ntfy.",
+    "steps": [
+      "Schedule a search",
+      "Fetch Upwork jobs",
+      "Send a phone alert"
+    ],
+    "slug": "get-upwork-alerts-on-your-phone"
+  },
+  {
+    "id": 12179,
+    "stage": "Freelance",
+    "title": "Shortlist freelance jobs and draft proposals",
+    "summary": "Score new Upwork listings, draft proposals for strong matches and send a Telegram summary.",
+    "steps": [
+      "Score fresh listings",
+      "Draft proposals",
+      "Log and notify"
+    ],
+    "slug": "shortlist-freelance-jobs-and-draft-proposals"
+  }
+]

@@ -1,0 +1,908 @@
+{
+  "name": "Build a skills gap learning plan with LinkedIn jobs, LinkedIn Learning and GPT-5",
+  "nodes": [
+    {
+      "id": "9e41119d-ec90-57b9-881e-2c7fdcc211f1",
+      "name": "Tell us the role you want",
+      "type": "n8n-nodes-base.formTrigger",
+      "position": [
+        0,
+        520
+      ],
+      "parameters": {
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Working on it. Your plan will be in the sheet in a minute or two."
+            }
+          }
+        },
+        "formTitle": "Build my learning plan",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Target role",
+              "placeholder": "data analyst",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "City or country",
+              "placeholder": "Chicago",
+              "requiredField": true
+            },
+            {
+              "fieldType": "textarea",
+              "fieldLabel": "Skills you already have",
+              "placeholder": "Excel, SQL, Tableau"
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "formDescription": "Name the job you want and the skills you already have. You get a ranked list of the skills employers ask for, with LinkedIn Learning courses for the ones you are missing."
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "7a1e356b-7ca6-5d1b-82eb-c94a0d650c16",
+      "name": "Set your role and cut-offs",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        260,
+        520
+      ],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e29a0101-0000-4000-8000-000000000101",
+              "name": "postings",
+              "type": "number",
+              "value": 20
+            },
+            {
+              "id": "e29a0102-0000-4000-8000-000000000102",
+              "name": "minShare",
+              "type": "number",
+              "value": 15
+            },
+            {
+              "id": "e29a0103-0000-4000-8000-000000000103",
+              "name": "coursesPerSkill",
+              "type": "number",
+              "value": 2
+            },
+            {
+              "id": "e29a0104-0000-4000-8000-000000000104",
+              "name": "role",
+              "type": "string",
+              "value": "={{ $json['Target role'].trim() }}"
+            },
+            {
+              "id": "e29a0105-0000-4000-8000-000000000105",
+              "name": "location",
+              "type": "string",
+              "value": "={{ $json['City or country'].trim() }}"
+            },
+            {
+              "id": "e29a0106-0000-4000-8000-000000000106",
+              "name": "currentSkills",
+              "type": "array",
+              "value": "={{ String($json['Skills you already have'] || '').split(/[,;\\n]/).map((s) => s.trim()).filter(Boolean) }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "8c740497-0cc7-5d1a-9a5b-caf347c5ce2a",
+      "name": "Count LinkedIn jobs posted this week",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "position": [
+        520,
+        520
+      ],
+      "parameters": {
+        "memory": 128,
+        "actorId": "johnvc~linkedin-job-search-scraper",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "customBody": "={{ JSON.stringify({ search_mode: 'search', keywords: $json.role, location: $json.location, datePosted: 'pastWeek', maxItems: 1 }) }}"
+      },
+      "typeVersion": 1,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "eb793ee6-ec87-5a39-b6d7-22af1c5c42a7",
+      "name": "Note the market size",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        780,
+        520
+      ],
+      "parameters": {
+        "jsCode": "// LinkedIn's own count of jobs posted this week for the role, from the free search summary row.\n// LinkedIn caps the caption (for example \"2,000+\"), so a capped count keeps its plus sign.\n// One item out, so the next Actor runs once.\nconst meta = $input.all().map((i) => i.json).find((r) => r.resultType === 'searchMeta');\nconst n = meta?.resultsCountParsed;\nreturn [{ json: {\n  jobsThisWeek: n == null ? '' : `${n.toLocaleString('en-US')}${meta.resultsCountIsCapped ? '+' : ''}`,\n} }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "e75aec06-b6e9-58a1-a56b-f9866b8aba03",
+      "name": "Pull recent postings for the role",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "position": [
+        1040,
+        520
+      ],
+      "parameters": {
+        "memory": 128,
+        "actorId": "johnvc~linkedin-jobs-api",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "customBody": "={{ JSON.stringify({ keyword: $('Set your role and cut-offs').first().json.role, location: $('Set your role and cut-offs').first().json.location, timeRange: 'past-month', maxJobs: $('Set your role and cut-offs').first().json.postings }) }}"
+      },
+      "typeVersion": 1,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "051e048c-572a-50ac-8e1f-db75d28ae596",
+      "name": "Bundle the postings for the model",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1300,
+        520
+      ],
+      "parameters": {
+        "jsCode": "// One item with every posting: a trimmed copy for the model, and the full text\n// for the skill count, so the count reads the whole description.\nconst jobs = $input.all().map((i) => i.json).filter((r) => r.result_type === 'job' && r.description);\nconst text = jobs.map((j, i) => `Posting ${i + 1}: ${j.title} at ${j.companyName}\\n${j.description.slice(0, 3500)}`).join('\\n\\n');\nreturn [{ json: {\n  count: jobs.length,\n  text,\n  docs: jobs.map((j) => `${j.title}\\n${j.description}`.toLowerCase()),\n} }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "7be06543-f8a0-58be-86b4-47149c2dac5e",
+      "name": "Got postings?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1560,
+        520
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": false,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "e29a0901-0000-4000-8000-000000000901",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 0
+            }
+          ]
+        },
+        "looseTypeValidation": true
+      },
+      "typeVersion": 2.3
+    },
+    {
+      "id": "9fa35b5a-c36e-56c8-a900-b43677995319",
+      "name": "Name the skills the postings ask for",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "onError": "continueRegularOutput",
+      "position": [
+        1820,
+        520
+      ],
+      "parameters": {
+        "text": "=Role: {{ $('Set your role and cut-offs').first().json.role }}\n\n{{ $json.text }}",
+        "options": {
+          "systemPromptTemplate": "You read job postings and list the skills they ask for. Return the 12 skills that come up most across these postings, most common first. Name tools and methods specifically (Power BI, A/B testing, Python), not categories (data tools, analytics). Skip degrees, years of experience, benefits and company perks. For each skill give the exact words the postings use for it as aliases, so they can be counted in the text."
+        },
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"skills\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"name\": {\n            \"type\": \"string\",\n            \"description\": \"Short skill name a person would search a course catalog for, such as SQL, Power BI or stakeholder management\"\n          },\n          \"aliases\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            },\n            \"description\": \"The exact words postings use for this skill, including the name itself. No one-letter aliases.\"\n          },\n          \"kind\": {\n            \"type\": \"string\",\n            \"description\": \"tool, method or soft skill\"\n          }\n        },\n        \"required\": [\n          \"name\",\n          \"aliases\",\n          \"kind\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"skills\"\n  ]\n}"
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "50638052-4a71-5cf3-afea-c50b683e9f2d",
+      "name": "OpenAI chat model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        1820,
+        760
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "typeVersion": 1.3
+    },
+    {
+      "id": "a35c4571-cf08-556c-a531-1fd619793b03",
+      "name": "Count each skill in the postings",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2080,
+        520
+      ],
+      "parameters": {
+        "jsCode": "// The model names the skills; this node counts them. A skill's share is the number of\n// postings whose text contains one of its aliases, so the numbers can be checked by hand.\n// Each skill becomes Have, Learn, Rare (below your minShare) or Not in the postings.\nconst cfg = $('Set your role and cut-offs').first().json;\nconst { docs } = $('Bundle the postings for the model').first().json;\nconst row = (o) => ({\n  Date: $now.toFormat('yyyy-MM-dd'),\n  Role: cfg.role,\n  Location: cfg.location,\n  'LinkedIn jobs this week': $('Note the market size').first().json.jobsThisWeek,\n  Skill: '', 'Skill type': '', 'Postings mentioning': '', 'Share of postings': '',\n  Status: '', 'Learn order': '',\n  Course: '', 'Course link': '', 'Course length': '', 'Course viewers': '',\n  'Backup course': '', 'Backup course link': '', Note: '',\n  ...o,\n});\nconst norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9+#.]+/g, ' ').trim();\nconst esc = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst hit = (doc, alias) => new RegExp(`(^|[^a-z0-9])${esc(alias)}([^a-z0-9]|$)`).test(doc);\n\nconst out = $input.first().json;\nconst skills = out.output?.skills;\nif (!Array.isArray(skills) || !skills.length) {\n  return [{ json: row({ Status: 'Model error', Note: out.error || 'The model returned no skills' }) }];\n}\n\nconst mine = cfg.currentSkills.map(norm).filter(Boolean);\nconst seen = new Set();\nconst rows = [];\nfor (const s of skills) {\n  const aliases = [...new Set([s.name, ...(s.aliases || [])].map((a) => String(a).toLowerCase().trim()).filter((a) => a.length > 1))];\n  if (!aliases.length || seen.has(aliases[0])) continue;\n  seen.add(aliases[0]);\n  const n = docs.filter((d) => aliases.some((a) => hit(d, a))).length;\n  const share = Math.round((100 * n) / docs.length);\n  const have = mine.some((m) => aliases.some((a) => { const x = norm(a); return x === m || (m.length > 2 && (x.includes(m) || m.includes(x))); }));\n  const status = have ? 'Have' : n === 0 ? 'Not in the postings' : share >= cfg.minShare ? 'Learn' : 'Rare';\n  rows.push({ name: s.name, kind: s.kind || '', n, share, status });\n}\nrows.sort((a, b) => b.n - a.n);\nlet order = 0;\nreturn rows.map((r) => ({ json: row({\n  Skill: r.name,\n  'Skill type': r.kind,\n  'Postings mentioning': `${r.n} of ${docs.length}`,\n  'Share of postings': r.share,\n  Status: r.status,\n  'Learn order': r.status === 'Learn' ? ++order : '',\n  Note: r.status === 'Rare' ? `Under your ${cfg.minShare}% cut-off` : r.status === 'Not in the postings' ? 'Named by the model, but no posting uses these words' : '',\n}) }));"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "bdf54677-95e3-5bbf-b313-f1ef0092a7b0",
+      "name": "Is it a skill to learn?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        2340,
+        520
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": false,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "e29a0902-0000-4000-8000-000000000902",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "Learn"
+            }
+          ]
+        },
+        "looseTypeValidation": true
+      },
+      "typeVersion": 2.3
+    },
+    {
+      "id": "c38af528-0014-5226-a73d-24459343af22",
+      "name": "List the skills to learn",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2600,
+        520
+      ],
+      "parameters": {
+        "jsCode": "// One item with every skill to learn, so the course search runs once for all of them.\nreturn [{ json: { queries: $input.all().map((i) => i.json.Skill) } }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "02434331-2e0b-5664-a5af-341c6881a336",
+      "name": "Find LinkedIn Learning courses",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "position": [
+        2860,
+        520
+      ],
+      "parameters": {
+        "memory": 128,
+        "actorId": "johnvc~linkedin-learning-api",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "customBody": "={{ JSON.stringify({ mode: 'search', queries: $json.queries, entityType: 'COURSE', sortBy: 'RELEVANCE', maxItems: 5 }) }}"
+      },
+      "typeVersion": 1,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "0f9a5678-eb5a-5040-b9c1-cfb0f13159db",
+      "name": "Match courses to each skill",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        3120,
+        520
+      ],
+      "parameters": {
+        "jsCode": "// Keeps only courses whose title names the skill (each word of the skill, or its first five\n// letters, must start a word in the title). LinkedIn's search also returns loosely related courses,\n// and those should not end up in a plan. Courses come in LinkedIn's relevance order.\nconst cfg = $('Set your role and cut-offs').first().json;\nconst results = $input.all().map((i) => i.json);\nconst esc = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst words = (s) => String(s || '').toLowerCase().split(/[^a-z0-9+#]+/).filter((w) => w.length > 1);\nconst names = (skill, title) => {\n  const t = String(title || '').toLowerCase();\n  return words(skill).every((w) => new RegExp(`(^|[^a-z0-9])${esc(w.length > 5 ? w.slice(0, 5) : w)}`).test(t));\n};\nconst viewers = (c) => (c.viewersText || '').replace(' viewers', '');\n\nreturn $('Is it a skill to learn?').all().map(({ json: r }) => {\n  const found = results.filter((c) => c.resultType === 'search_result' && c.searchQuery === r.Skill);\n  const good = found.filter((c) => names(r.Skill, c.title)).slice(0, Math.max(1, cfg.coursesPerSkill));\n  const [a, b] = good;\n  let note = '';\n  if (!found.length) note = 'No LinkedIn Learning course found for this skill';\n  else if (!good.length) note = `No course has this skill in its title. Closest result: ${found[0].title}`;\n  return { json: { ...r,\n    Status: good.length ? 'Learn' : 'Learn, no course found',\n    Course: a?.title || '', 'Course link': a?.courseUrl || '', 'Course length': a?.durationText || '', 'Course viewers': a ? viewers(a) : '',\n    'Backup course': b?.title || '', 'Backup course link': b?.courseUrl || '',\n    Note: note,\n  } };\n});"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "d3cc44ff-1194-584e-91de-49c49a9890dd",
+      "name": "Log that no postings came back",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1560,
+        860
+      ],
+      "parameters": {
+        "jsCode": "// The job search returned nothing for this role and place. Log one row saying so,\n// so a typo in the role or city is easy to spot.\nconst cfg = $('Set your role and cut-offs').first().json;\nconst row = (o) => ({\n  Date: $now.toFormat('yyyy-MM-dd'),\n  Role: cfg.role,\n  Location: cfg.location,\n  'LinkedIn jobs this week': $('Note the market size').first().json.jobsThisWeek,\n  Skill: '', 'Skill type': '', 'Postings mentioning': '', 'Share of postings': '',\n  Status: '', 'Learn order': '',\n  Course: '', 'Course link': '', 'Course length': '', 'Course viewers': '',\n  'Backup course': '', 'Backup course link': '', Note: '',\n  ...o,\n});\nreturn [{ json: row({ Status: 'No postings found', Note: 'Try a broader role name or a bigger area' }) }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "4558ad30-298d-5f02-b061-48f881f9e1eb",
+      "name": "Add the plan to your sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        3380,
+        520
+      ],
+      "parameters": {
+        "columns": {
+          "value": {},
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        },
+        "options": {},
+        "operation": "append",
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_NAME"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DOCUMENT_ID"
+        }
+      },
+      "typeVersion": 4.5
+    },
+    {
+      "id": "763cf396-6e58-5d70-8426-22a1c64274f7",
+      "name": "Optional: rerun every month for the same role",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        300,
+        1860
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "triggerAtHour": 8,
+              "triggerAtDayOfMonth": 1
+            }
+          ]
+        }
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "dc429b44-bc4b-53d9-8fea-e200924ff6d8",
+      "name": "Optional: read ratings and syllabus for each course",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "position": [
+        620,
+        1860
+      ],
+      "parameters": {
+        "memory": 128,
+        "actorId": "johnvc~linkedin-learning-api",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "customBody": "={{ JSON.stringify({ mode: 'details', courseUrls: [$json['Course link']].filter(Boolean) }) }}"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "9259a50d-09f6-5a3d-af8d-90af880e573a",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -660,
+        40
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 1560,
+        "content": "## Turn a target role into a skill-gap learning plan from LinkedIn jobs and LinkedIn Learning\n\n**What it does.** You type the job you want, a city, and the skills you already have. It reads 20 recent LinkedIn postings for that role, has an AI model name the skills they ask for, then counts in the posting text how many of them mention each one. Skills you lack that enough postings want get matched to real LinkedIn Learning courses, with links and lengths. The ranked plan lands in Google Sheets.\n\n**The counts come from the postings, not from the model.** The model only names the skills. A Code node counts them, so \"14 of 20\" means 14 postings actually contain the word.\n\n**No LinkedIn login, no browser automation key.** Three Apify Actors read public pages: [LinkedIn Jobs API](https://apify.com/johnvc/linkedin-jobs-api?fpr=9n7kx3&fp_sid=n8n), [LinkedIn Job Search Scraper](https://apify.com/johnvc/linkedin-job-search-scraper?fpr=9n7kx3&fp_sid=n8n) and [LinkedIn Learning API](https://apify.com/johnvc/linkedin-learning-api?fpr=9n7kx3&fp_sid=n8n).\n\n**Who it's for**\nCareer changers and job seekers, bootcamp and university career teams, and L&D teams planning training for a role.\n\n**How it works**\n1. The n8n form asks for the role, the place and your skills\n2. LinkedIn's count of jobs posted this week shows how busy the market is\n3. 20 recent postings are read in full\n4. The model names the 12 most common skills\n5. Code counts each skill in the postings and checks it against yours\n6. Skills you lack above the cut-off get a course search\n7. Only courses with the skill in their title are kept\n\n**Setup**\n1. Create a free Apify account and add the API token to the Apify credential\n2. Add OpenAI and Google Sheets credentials\n3. Activate, open the form URL and try your own role\n\n**Good to know**\nApify charges are well under a cent per plan, plus one model call of about a cent.\nA run takes one to two minutes.\n"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "f9c59a84-9324-57e1-b77c-5ac574cf3e99",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -40,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 1. The form\nn8n hosts it. Role, place, and the skills you already have, comma separated."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "0a5368d0-193d-5cb6-b482-82477cc0d66c",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        220,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 2. Your cut-offs\nThe only node you edit: how many postings to read, the share a skill needs to make the plan, and courses per skill."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "33d7636e-e947-535c-b96f-20e0d919d0d8",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        480,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 3. Jobs this week\nLinkedIn's own count of jobs posted this week for the role and place. Big markets show a capped \"2,000+\"."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "93b7aaa6-5083-57cd-8525-54f8d5086297",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        740,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 4. Market size\nKeeps that count for every row and passes one item on, so the next step runs once."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "6529ff8e-ca90-5a6c-9672-27ac4b23136c",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1000,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 5. Read postings\nRecent postings for the role, each with the full description."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "cfd1c9c2-a450-5e2f-aa64-0ec7834041b6",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1260,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 6. Bundle\nA trimmed copy of every posting for the model, and the full text for counting."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "2509fd85-1c97-57b7-b044-1115b83a27d9",
+      "name": "Sticky Note7",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1520,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 7. Got postings?\nNo postings for this role and place takes the lower path and logs one row saying so."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "bcb78123-4092-5e90-b1c1-bd9d80e54b27",
+      "name": "Sticky Note8",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1780,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 8. Name the skills\nThe model lists the 12 most common skills and the exact words postings use for each."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "0004c59a-67cd-5c46-a96f-4147b1d3f2f5",
+      "name": "Sticky Note9",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2040,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 9. Count\nCounts how many postings mention each skill and sorts by it. Skills you have are marked Have."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "8d8f9187-af53-5aeb-a50a-ae5bb605d370",
+      "name": "Sticky Note10",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2300,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 10. Learn it?\nSkills you lack above your cut-off go to the course search. Everything else goes straight to the sheet."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "c9226de8-2215-586d-825d-49287dce7a85",
+      "name": "Sticky Note11",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2560,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 11. Skills to learn\nPuts them in one list, so the course search runs once."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "fc504d05-1e4e-534c-acd6-0839cb3c6b01",
+      "name": "Sticky Note12",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2820,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 12. Courses\nSearches LinkedIn Learning for each skill, five results per skill."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "ef800506-82e2-564b-8f95-e57687df1886",
+      "name": "Sticky Note13",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3080,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 13. Match\nKeeps courses with the skill in the title. No match means \"Learn, no course found\" and names the closest result."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "0b70f787-c88a-5bc0-a2de-8c0f126109c1",
+      "name": "Sticky Note14",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3340,
+        60
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 240,
+        "height": 300,
+        "content": "### 14. Sheets\nOne row per skill: share of postings, status, learn order, course, length and link."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "9b465f78-38aa-5291-a5c0-73ea99f463bd",
+      "name": "Sticky Note30",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1460,
+        1010
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 340,
+        "height": 240,
+        "content": "### Lower path: no postings\nThe role and place returned no postings. One row says so, which usually means a typo or a very narrow title."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "fb36d003-a0e5-5d78-80dd-845e8c212893",
+      "name": "Sticky Note31",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        220,
+        1320
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 380,
+        "height": 300,
+        "content": "### Why these defaults\nTwenty postings is enough for the common skills to stand out and keeps the model call small. A 15% cut-off drops skills that one or two employers ask for. Course titles must name the skill, because the catalog search is loose."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "d6f7bb23-6928-5455-9e46-dd8428c8aec9",
+      "name": "Sticky Note32",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        640,
+        1320
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 380,
+        "height": 300,
+        "content": "### Also works for\nCareer teams: run it for every role your students target. L&D: plan training for a role you hire for. Recruiters: see which skills postings for a role really ask for. Swap Sheets for Notion or Airtable."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "2ff2c7e7-2421-5928-a089-eff96b421f29",
+      "name": "Sticky Note33",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1060,
+        1320
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 380,
+        "height": 300,
+        "content": "### Prefer a dedicated node?\nThe LinkedIn Jobs API also ships as a community node, `n8n-nodes-linkedin-jobs-api` on npm. This template uses the official Apify node so it runs on n8n Cloud as is."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "56b4a917-2b27-5537-9201-65035a2e2526",
+      "name": "Sticky Note34",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        200,
+        1680
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 1080,
+        "height": 360,
+        "content": "### Optional add-ons, not wired up\nA monthly schedule in place of the form, to watch how the skills for one role shift over time (set the role and place in step 2). A details read that adds each course's rating, reviews and syllabus to the plan."
+      },
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Got postings?": {
+      "main": [
+        [
+          {
+            "node": "Name the skills the postings ask for",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log that no postings came back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI chat model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Name the skills the postings ask for",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note the market size": {
+      "main": [
+        [
+          {
+            "node": "Pull recent postings for the role",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it a skill to learn?": {
+      "main": [
+        [
+          {
+            "node": "List the skills to learn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add the plan to your sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List the skills to learn": {
+      "main": [
+        [
+          {
+            "node": "Find LinkedIn Learning courses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell us the role you want": {
+      "main": [
+        [
+          {
+            "node": "Set your role and cut-offs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set your role and cut-offs": {
+      "main": [
+        [
+          {
+            "node": "Count LinkedIn jobs posted this week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match courses to each skill": {
+      "main": [
+        [
+          {
+            "node": "Add the plan to your sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find LinkedIn Learning courses": {
+      "main": [
+        [
+          {
+            "node": "Match courses to each skill",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log that no postings came back": {
+      "main": [
+        [
+          {
+            "node": "Add the plan to your sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count each skill in the postings": {
+      "main": [
+        [
+          {
+            "node": "Is it a skill to learn?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bundle the postings for the model": {
+      "main": [
+        [
+          {
+            "node": "Got postings?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pull recent postings for the role": {
+      "main": [
+        [
+          {
+            "node": "Bundle the postings for the model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count LinkedIn jobs posted this week": {
+      "main": [
+        [
+          {
+            "node": "Note the market size",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Name the skills the postings ask for": {
+      "main": [
+        [
+          {
+            "node": "Count each skill in the postings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

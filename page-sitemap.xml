@@ -407,4 +407,14 @@
       <image:title>Privacy Policy | Deepankar Bhadrasen — Deepankar Bhadrasen</image:title>
     </image:image>
   </url>
+  <url>
+    <loc>https://deepankar.xyz/workflows/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://deepankar.xyz/assets/og/workflows-social-card.jpg</image:loc>
+      <image:title>Career Workflows for n8n | Deepankar Bhadrasen — Deepankar Bhadrasen</image:title>
+    </image:image>
+  </url>
 </urlset>
